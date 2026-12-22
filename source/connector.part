@@ -1,0 +1,14 @@
+partdown 2
+part "Park connector" {
+  material "PLA"
+  color "#e8894a"
+  made by print
+
+  param tall: length = 30 in 20..30 "Height"
+  // Same outline as the park's own long connector.
+  sketch plan on xy {
+    outline = slot(from: [-3, -4], to: [-3, 4], width: 5.4) + slot(from: [3, -4], to: [3, 4], width: 5.4) + rect(1.6, 10.96)
+  }
+  body = extrude(plan, tall)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

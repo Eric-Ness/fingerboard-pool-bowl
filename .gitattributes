@@ -1,0 +1,7 @@
+* text=auto
+*.gcode -text
+*.stl binary
+*.step -text
+*.png binary
+*.part text
+*.asm text

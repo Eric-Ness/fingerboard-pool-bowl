@@ -1,0 +1,96 @@
+partdown 2
+part "Pool quarter" {
+  material "PLA"
+  color "#8fd0e6"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param lip: length = 146 in 140..148 "Pool center to lip"
+  param transition: length = 79 in 60..80 "Wall curve radius"
+  param corner: length = 100 in 80..110 "Pool corner radius"
+  param floor_t: length = 4 in 3..6 "Floor thickness"
+  let side_len = 160
+  let deck_z = 80
+  let white_z = 74
+  let mid = lip - corner
+  let flat = lip - transition
+  let wall_z = floor_t + transition
+  // why: 79 matches the park quarterpipe, and leaves room for the nose and tail of a 96 mm board.
+  // The curve runs right up behind the tile band, so the grooves follow it to stay about 0.5 deep.
+  let band_z = 69
+  let band_low = sqrt(transition * transition - (wall_z - band_z - 0.6) * (wall_z - band_z - 0.6)) - transition
+  let band_top = sqrt(transition * transition - (wall_z - white_z + 0.6) * (wall_z - white_z + 0.6)) - transition
+
+  // One solid 160 mm module, two 80 mm park squares each way.
+  sketch module_plan on xy { outline = rect(side_len, side_len, center: [side_len / 2, side_len / 2], corner: [0, 0, 3, 0]) }
+  module = extrude(module_plan, deck_z)
+
+  // The curved corner of the bowl.
+  sketch corner_profile on xz(-mid) {
+    outline = path([mid, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([mid, deck_z + 5]))
+  }
+  bowl_corner = cut(corner_profile, axis: y, at: mid)
+
+  // The straight walls run square into the neighbors, so all four quarters match.
+  sketch side_profile on xz(5) {
+    outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
+  }
+  bowl_right = cut(side_profile, depth: mid + 5)
+  sketch back_profile on yz(mid) {
+    outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
+  }
+  bowl_back = cut(back_profile, depth: mid + 5)
+
+  // Classic tile band just under the coping, scribed 0.5 deep.
+  let tile = 0.5
+  sketch grout_corner on xz(-mid) {
+    lines = rect(20, 0.6, center: [lip + band_low + tile - 10, band_z + 0.6]) + rect(20, 0.6, center: [lip + band_top + tile - 10, white_z - 0.6])
+  }
+  grout_round = cut(grout_corner, axis: y, at: mid)
+  sketch grout_side on xz(5) {
+    lines = rect(20, 0.6, center: [lip + band_low + tile - 10, band_z + 0.6]) + rect(20, 0.6, center: [lip + band_top + tile - 10, white_z - 0.6])
+  }
+  grout_right = cut(grout_side, depth: mid + 5)
+  sketch grout_rear on yz(mid) {
+    lines = rect(20, 0.6, center: [lip + band_low + tile - 10, band_z + 0.6]) + rect(20, 0.6, center: [lip + band_top + tile - 10, white_z - 0.6])
+  }
+  grout_back = cut(grout_rear, depth: mid + 5)
+  sketch joint_plan on xy(white_z - 0.6) {
+    tick = rect(4, 0.6, center: [corner + (band_low + band_top) / 2 + tile - 2, 0])
+    fan = move(turn(spin(tick, count: 16, step: 5.625 deg), 2.8125 deg), by: [mid, mid])
+    on_right = repeat(rect(4, 0.6, center: [lip + (band_low + band_top) / 2 + tile - 2, 0]), at: row(from: [0, mid / 10], to: [0, mid * 0.9], count: 5))
+    on_back = repeat(rect(0.6, 4, center: [0, lip + (band_low + band_top) / 2 + tile - 2]), at: row(from: [mid / 10, 0], to: [mid * 0.9, 0], count: 5))
+  }
+  tile_joints = cut(joint_plan, depth: white_z - band_z - 1.2)
+
+  // The drain, a shallow ring that wheels roll straight over.
+  sketch drain_plan on xy(floor_t) {
+    drain = circle(d: 26) - circle(d: 24) + circle(d: 3, center: [5, 5])
+  }
+  drain = cut(drain_plan, depth: 0.4)
+
+  // Rounded coping to grind on. It stands 1.2 proud of the deck and the wall.
+  // why: its underside stays at 45 degrees or steeper, so it prints without support.
+  let coping_r = 4
+  let bead = lip + 2.83
+  let bead_z = deck_z + 1.2 - coping_r
+  coping = tube(along: [[0, bead, bead_z], [bead, bead, bead_z], [bead, 0, bead_z]], d: 2 * coping_r, bend: corner + 2.83)
+  color coping.sides "#f7f4ec"
+  color module.top "#f7f4ec"
+
+  // Park connector slots: same shape and places as the other ramps.
+  // why: 31 tall, 1 more than the longest connector.
+  let pocket = formula(x, y, s, is: slot(from: [x + 3 * s, y - 4], to: [x + 3 * s, y + 4], width: 6) + rect(0.6, 11.44, center: [x + 0.3 * s, y]))
+  let pocket_y = formula(x, y, s, is: slot(from: [x - 4, y + 3 * s], to: [x + 4, y + 3 * s], width: 6) + rect(11.44, 0.6, center: [x, y + 0.3 * s]))
+  sketch slot_plan on xy(31) {
+    seams = pocket(0, 145, 1) + pocket_y(145, 0, 1)
+    right_side = pocket(side_len, 15, -1) + pocket(side_len, 65, -1) + pocket(side_len, 95, -1) + pocket(side_len, 145, -1)
+    back_side = pocket_y(15, side_len, -1) + pocket_y(65, side_len, -1) + pocket_y(95, side_len, -1) + pocket_y(145, side_len, -1)
+  }
+  slots = cut(slot_plan, depth: 31)
+
+  frame print_bed = place(module.bottom, at: [80, 80])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  check size.x <= 200
+  // why: no min_wall check, since the park slot tapers to a thin edge at its mouth, as on the other ramps.
+}
