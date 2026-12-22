@@ -2,28 +2,30 @@
 
 A 3D-printable swimming-pool bowl for fingerboards, made of sections that fit a 220 × 215 mm print bed. A middle section stretches the pool, and works on its own as a half pipe.
 
+Every piece has a built-in ledge with about 47 mm of flat deck behind the coping, so you can launch up, sit on the edge and drop back in. A fingerboard fits on it sideways.
+
 It uses the connector slots from [TinySkatepark](https://github.com/ToonMeynen/TinySkatepark), so it is designed to join those ramps too.
 
 ![Long pool made of four corner sections and two middle halves](images/long-pool.png)
 
 ![Square pool beside the half pipe](images/square-pool-and-half-pipe.png)
 
-> **Status: not test-printed yet.** Fit has only been checked in the 3D model. Print one section and the connectors first, and please open an issue to say how it went.
+> **Status: not test-printed yet.** Fit has only been checked in the 3D model. The half pipe is the cheapest setup to try first. Print one, with a connector to test in its slots, and please open an issue to say how it went.
 
 ## What to print
 
 | Setup | Size | Pool sections | Middle halves | Connectors | PLA |
 |---|---|---|---|---|---|
-| Half pipe | 160 × 320 mm | 0 | 2 | 0 | about 310 g |
-| Square pool | 320 × 320 mm | 4 | 0 | 4 | about 975 g |
-| Long pool | 480 × 320 mm | 4 | 2 | 6 | about 1.3 kg |
+| Half pipe | 160 × 400 mm | 0 | 2 | 0 | about 416 g |
+| Square pool | 400 × 400 mm | 4 | 0 | 4 | about 1.4 kg |
+| Long pool | 560 × 400 mm | 4 | 2 | 6 | about 1.85 kg |
 
 The sections are 80 mm tall, plus 1.2 mm of raised coping. The walls have a 79 mm radius, the same as TinySkatepark's 1-unit quarterpipe.
 
 | Part | Time each | PLA each |
 |---|---|---|
-| Pool section | 5 h 20 min | 241 g |
-| Middle half | 3 h 44 min | 155 g |
+| Pool section | 8 h 17 min | 353 g |
+| Middle half | 5 h 1 min | 208 g |
 | Four connectors | 33 min | 9 g |
 | Two connectors | 29 min | 4 g |
 
@@ -34,6 +36,7 @@ Times and weights are OrcaSlicer estimates for a Creality K2 SE.
 - PLA, 0.4 mm nozzle, 0.20 mm layers
 - 2 walls, 15% infill
 - No supports
+- A 3 mm brim, and a clean bed: the pool section is 200 × 200 mm and the middle half is 209 × 160 mm, so corners could lift
 - Print each part flat side down, as the STL files are laid out
 
 The files in `gcode/creality-k2-se` are **only for the Creality K2 SE** with PLA and a 0.4 mm nozzle. For any other printer, slice the STL files yourself. Preview any G-code before you print it.
@@ -55,6 +58,7 @@ The curve was worked out for a 96 mm board. If the nose and tail tips sit about 
 ## Safety
 
 - **Small parts, choking hazard.** Keep connectors, fingerboards and broken pieces away from children under 3. Count the connectors when you take it apart.
+- The ledge has no lip at the back, so a loose board can roll off.
 - Take it apart before you lift it. The connectors do not stop a section dropping off.
 - An adult should do any trimming with a knife.
 
@@ -68,6 +72,10 @@ This is a hobby design with no safety certification. Check it yourself before gi
 | `step` | Solid models to edit in most CAD programs |
 | `gcode/creality-k2-se` | Ready-sliced files for one printer |
 | `source` | The original parametric design, in Partdown (the text format used by Claude's 3D Builds) |
+
+## Earlier version
+
+The first version had a narrow deck, about 8 mm behind the coping. It is smaller and uses less filament. You can still get it [here](https://github.com/Eric-Ness/fingerboard-pool-bowl/tree/b234c49). Its pieces connect to these, but the decks are different depths, so don't mix the two in one setup.
 
 ## Credits and license
 

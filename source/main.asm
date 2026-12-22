@@ -3,7 +3,7 @@ assembly "Fingerboard pool bowl" {
   // 0 puts the middle section in the pool. 1 takes it out as a half pipe, with its two connectors spare.
   param apart: count = 0 in 0..1 "Half pipe: 0 in the pool, 1 on its own"
   let end_x = 80 * (1 - apart)
-  let mid_y = -380 * apart
+  let mid_y = -460 * apart
   use quarter_a = part("quarter.part")
   use quarter_b = part("quarter.part")
   use quarter_c = part("quarter.part")
@@ -36,8 +36,8 @@ assembly "Fingerboard pool bowl" {
   joint seat_link_c = fixed(at_link_c, link_c.foot, same_way: true)
   frame at_link_d = place(origin: [end_x + 145, 0, 0], z: [0, 0, 1], x: [0, -1, 0])
   joint seat_link_d = fixed(at_link_d, link_d.foot, same_way: true)
-  frame at_link_e = place(origin: [-80 - 40 * apart, 145 - 525 * apart, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame at_link_e = place(origin: [-80 - 40 * apart, 145 - 605 * apart, 0], z: [0, 0, 1], x: [1, 0, 0])
   joint seat_link_e = fixed(at_link_e, link_e.foot, same_way: true)
-  frame at_link_f = place(origin: [80 + 40 * apart, -145 - 235 * apart, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame at_link_f = place(origin: [80 + 40 * apart, -145 - 315 * apart, 0], z: [0, 0, 1], x: [-1, 0, 0])
   joint seat_link_f = fixed(at_link_f, link_f.foot, same_way: true)
 }

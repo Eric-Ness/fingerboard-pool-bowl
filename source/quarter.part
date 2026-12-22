@@ -8,8 +8,9 @@ part "Pool quarter" {
   param lip: length = 146 in 140..148 "Pool center to lip"
   param transition: length = 79 in 60..80 "Wall curve radius"
   param corner: length = 100 in 80..110 "Pool corner radius"
+  param ledge: length = 54 in 48..60 "Ledge depth, from the lip out"
   param floor_t: length = 4 in 3..6 "Floor thickness"
-  let side_len = 160
+  let side_len = lip + ledge
   let deck_z = 80
   let white_z = 74
   let mid = lip - corner
@@ -21,7 +22,7 @@ part "Pool quarter" {
   let band_low = sqrt(transition * transition - (wall_z - band_z - 0.6) * (wall_z - band_z - 0.6)) - transition
   let band_top = sqrt(transition * transition - (wall_z - white_z + 0.6) * (wall_z - white_z + 0.6)) - transition
 
-  // One solid 160 mm module, two 80 mm park squares each way.
+  // One module, 200 mm square. Four make a pool that is five 80 mm park squares each way.
   sketch module_plan on xy { outline = rect(side_len, side_len, center: [side_len / 2, side_len / 2], corner: [0, 0, 3, 0]) }
   module = extrude(module_plan, deck_z)
 
@@ -40,6 +41,23 @@ part "Pool quarter" {
     outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
   }
   bowl_back = cut(back_profile, depth: mid + 5)
+
+  // A hollow under the ledge, open at the bottom, to save filament and time.
+  // why: it follows the curve about 12 mm behind it, and its roof leans at 45 degrees up to a 6 mm bridge, so it prints without support.
+  let rim = 12
+  let hollow_in = lip + 9
+  let hollow_out = side_len - rim
+  let roof_z = deck_z - 8.5
+  let rise = (hollow_out - hollow_in - 6) / 2
+  // why: it stops short of the seams, so their connector slots stay in solid plastic.
+  sketch hollow_right_profile on xz(-rim) {
+    outline = polygon([[lip - 26, -5], [lip - 26, 0], [hollow_in, 50], [hollow_in, roof_z - rise], [hollow_in + rise, roof_z], [hollow_out - rise, roof_z], [hollow_out, roof_z - rise], [hollow_out, -5]])
+  }
+  hollow_right = cut(hollow_right_profile, depth: side_len - 2 * rim)
+  sketch hollow_back_profile on yz(rim) {
+    outline = polygon([[lip - 26, -5], [lip - 26, 0], [hollow_in, 50], [hollow_in, roof_z - rise], [hollow_in + rise, roof_z], [hollow_out - rise, roof_z], [hollow_out, roof_z - rise], [hollow_out, -5]])
+  }
+  hollow_back = cut(hollow_back_profile, from: -(side_len - 2 * rim), depth: side_len - 2 * rim)
 
   // Classic tile band just under the coping, scribed 0.5 deep.
   let tile = 0.5
@@ -84,13 +102,13 @@ part "Pool quarter" {
   let pocket_y = formula(x, y, s, is: slot(from: [x - 4, y + 3 * s], to: [x + 4, y + 3 * s], width: 6) + rect(11.44, 0.6, center: [x, y + 0.3 * s]))
   sketch slot_plan on xy(31) {
     seams = pocket(0, 145, 1) + pocket_y(145, 0, 1)
-    right_side = pocket(side_len, 15, -1) + pocket(side_len, 65, -1) + pocket(side_len, 95, -1) + pocket(side_len, 145, -1)
-    back_side = pocket_y(15, side_len, -1) + pocket_y(65, side_len, -1) + pocket_y(95, side_len, -1) + pocket_y(145, side_len, -1)
+    right_side = pocket(side_len, side_len - 175, -1) + pocket(side_len, side_len - 145, -1) + pocket(side_len, side_len - 95, -1) + pocket(side_len, side_len - 65, -1) + pocket(side_len, side_len - 15, -1)
+    back_side = pocket_y(side_len - 175, side_len, -1) + pocket_y(side_len - 145, side_len, -1) + pocket_y(side_len - 95, side_len, -1) + pocket_y(side_len - 65, side_len, -1) + pocket_y(side_len - 15, side_len, -1)
   }
   slots = cut(slot_plan, depth: 31)
 
-  frame print_bed = place(module.bottom, at: [80, 80])
+  frame print_bed = place(module.bottom, at: [side_len / 2, side_len / 2])
   frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  check size.x <= 200
+  check size.x <= 206
   // why: no min_wall check, since the park slot tapers to a thin edge at its mouth, as on the other ramps.
 }

@@ -10,6 +10,7 @@ part "Middle section" {
   param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
   // why: every riding size comes from the pool quarter, so the two always line up.
   let lip = quarter.lip
+  let side_len = quarter.side_len
   let transition = quarter.transition
   let floor_t = quarter.floor_t
   let deck_z = quarter.deck_z
@@ -22,12 +23,23 @@ part "Middle section" {
   let half_long = long / 2
 
   // Half of the U: one wall, its deck and half of the floor.
-  sketch module_plan on xy { outline = rect(long, 160, center: [0, 80]) }
+  sketch module_plan on xy { outline = rect(long, side_len, center: [0, side_len / 2]) }
   module = extrude(module_plan, deck_z)
   sketch ride_profile on yz(-half_long - 5) {
     outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
   }
   ride = cut(ride_profile, from: -(long + 10), depth: long + 10)
+
+  // The same hollow under the ledge as the pool's, closed at both ends.
+  let rim = quarter.rim
+  let hollow_in = quarter.hollow_in
+  let hollow_out = quarter.hollow_out
+  let roof_z = quarter.roof_z
+  let rise = quarter.rise
+  sketch hollow_profile on yz(-half_long + rim) {
+    outline = polygon([[lip - 26, -5], [lip - 26, 0], [hollow_in, 50], [hollow_in, roof_z - rise], [hollow_in + rise, roof_z], [hollow_out - rise, roof_z], [hollow_out, roof_z - rise], [hollow_out, -5]])
+  }
+  hollow = cut(hollow_profile, from: -(long - 2 * rim), depth: long - 2 * rim)
 
   // Two floor tabs and two matching sockets lock the halves together.
   // why: one is turned half way round, so both halves are the same print.
@@ -69,11 +81,11 @@ part "Middle section" {
   let pocket_y = formula(x, y, s, is: slot(from: [x - 4, y + 3 * s], to: [x + 4, y + 3 * s], width: 6) + rect(11.44, 0.6, center: [x, y + 0.3 * s]))
   sketch slot_plan on xy(31) {
     ends = pocket(-half_long, 145, 1) + pocket(half_long, 145, -1)
-    back_side = pocket_y(-65, 160, -1) + pocket_y(-15, 160, -1) + pocket_y(15, 160, -1) + pocket_y(65, 160, -1)
+    back_side = pocket_y(-65, side_len, -1) + pocket_y(-15, side_len, -1) + pocket_y(15, side_len, -1) + pocket_y(65, side_len, -1)
   }
   slots = cut(slot_plan, depth: 31)
 
-  frame print_bed = place(module.bottom, at: [0, 80])
+  frame print_bed = place(module.bottom, at: [0, side_len / 2])
   frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  check size.x <= 200
+  check size.y <= 212
 }
