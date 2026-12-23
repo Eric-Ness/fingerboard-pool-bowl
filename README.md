@@ -24,8 +24,8 @@ The sections are 80 mm tall, plus 1.2 mm of raised coping. The walls have a 79 m
 
 | Part | Time each | PLA each |
 |---|---|---|
-| Pool section | 8 h 17 min | 353 g |
-| Middle half | 5 h 1 min | 208 g |
+| Pool section | 9 h 53 min | 354 g |
+| Middle half | 5 h 58 min | 208 g |
 | Four connectors | 33 min | 9 g |
 | Two connectors | 29 min | 4 g |
 
@@ -33,11 +33,22 @@ Times and weights are OrcaSlicer estimates for a Creality K2 SE.
 
 ## Print settings
 
-- PLA, 0.4 mm nozzle, 0.20 mm layers
+- PLA, 0.4 mm nozzle, 0.20 mm layers, with thinner layers at the bottom of the curve (below)
 - 2 walls, 15% infill
 - No supports
 - A 3 mm brim, and a clean bed: the pool section is 200 × 200 mm and the middle half is 209 × 160 mm, so corners could lift
 - Print each part flat side down, as the STL files are laid out
+
+The curve starts almost flat, so 0.20 mm layers leave wide steps there. The ready-sliced pool section and middle half use thinner layers in that part. The STL files don't carry these settings, so add them in your slicer:
+
+| Height | Layer height |
+|---|---|
+| 0 to 4 mm | 0.20 mm |
+| 4 to 16 mm | 0.08 mm |
+| 16 to 29.2 mm | 0.12 mm |
+| 29.2 mm and up | 0.20 mm |
+
+In OrcaSlicer, right-click the part and choose Height range Modifier. Fine lines will still show near the floor. A light rub with damp 220 grit sandpaper should take off most of what's left.
 
 The files in `gcode/creality-k2-se` are **only for the Creality K2 SE** with PLA and a 0.4 mm nozzle. For any other printer, slice the STL files yourself. Preview any G-code before you print it.
 
