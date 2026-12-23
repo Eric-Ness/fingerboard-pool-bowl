@@ -1,0 +1,16 @@
+partdown 2
+part "Floor key" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#2f7fa3"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  // Two floor tabs back to back. It joins two sockets that face each other.
+  sketch key_plan on xy { outline = polygon([[-6.5, -7], [6.5, -7], [4.5, 0], [6.5, 7], [-6.5, 7], [-4.5, 0]], corner: [1.5, 1.5, 0, 1.5, 1.5, 0]) }
+  key = extrude(key_plan, quarter.floor_t)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  lead = chamfer(edges(key.start, key.sides), 0.5)
+  frame print_bed = place(key.start, at: [0, 0])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

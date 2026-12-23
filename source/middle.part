@@ -25,10 +25,26 @@ part "Middle section" {
   // Half of the U: one wall, its deck and half of the floor.
   sketch module_plan on xy { outline = rect(long, side_len, center: [0, side_len / 2]) }
   module = extrude(module_plan, deck_z)
-  sketch ride_profile on yz(-half_long - 5) {
+  // Floor tabs on both ends lock on a pool section, an outside corner, a flat or another half pipe.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  sketch end_tab_plan on xy {
+    west = move(tab_x(-1, 0), by: [-half_long, 10]) + move(tab_x(-1, 0), by: [-half_long, 50])
+    east = move(tab_x(1, 0), by: [half_long, 30]) + move(tab_x(1, 0), by: [half_long, 70])
+  }
+  // why: made 1 taller than the floor, then cut with the curve, so the last one follows it.
+  end_tabs = extrude(end_tab_plan, floor_t + 1)
+  end_tab_lead = chamfer(edges(end_tabs.start, end_tabs.sides), 0.5)
+  sketch ride_profile on yz(-half_long - 10) {
     outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
   }
-  ride = cut(ride_profile, from: -(long + 10), depth: long + 10)
+  ride = cut(ride_profile, from: -(long + 20), depth: long + 20)
+  sketch end_socket_plan on xy(floor_t + 1) {
+    west = move(tab_x(1, tab_gap), by: [-half_long, 30]) + move(tab_x(1, tab_gap), by: [-half_long, 70])
+    east = move(tab_x(-1, tab_gap), by: [half_long, 10]) + move(tab_x(-1, tab_gap), by: [half_long, 50])
+  }
+  end_sockets = cut(end_socket_plan, depth: floor_t + 1)
 
   // The same hollow under the ledge as the pool's, closed at both ends.
   let rim = quarter.rim
@@ -41,14 +57,11 @@ part "Middle section" {
   }
   hollow = cut(hollow_profile, from: -(long - 2 * rim), depth: long - 2 * rim)
 
-  // Two floor tabs and two matching sockets lock the halves together.
-  // why: one is turned half way round, so both halves are the same print.
-  let tab = formula(x, way, g, is: polygon([[x - 4.5 - g, -1 * way], [x - 4.5 - g, 0], [x - 7.5 - g, (9 + g) * way], [x + 7.5 + g, (9 + g) * way], [x + 4.5 + g, 0], [x + 4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
-  sketch tab_plan on xy { tab_a = tab(50, -1, 0)
-    tab_b = tab(-18, -1, 0) }
+  // Floor tabs and sockets lock the halves together, or lock on a flat, a spine or an outside corner.
+  let cells = long / 40
+  sketch tab_plan on xy { south = repeat(tab_y(-1, 0), at: row(from: [half_long - 10, 0], to: [30 - half_long, 0], count: cells)) }
   tabs = extrude(tab_plan, floor_t)
-  sketch socket_plan on xy(floor_t) { socket_a = tab(-50, 1, tab_gap)
-    socket_b = tab(18, 1, tab_gap) }
+  sketch socket_plan on xy(floor_t) { south = repeat(tab_y(1, tab_gap), at: row(from: [half_long - 30, 0], to: [10 - half_long, 0], count: cells)) }
   sockets = cut(socket_plan, depth: floor_t)
   // why: the first layer spreads on the bed, so the edges there lead in.
   tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
@@ -66,7 +79,7 @@ part "Middle section" {
 
   // These complete the pool's two drain rings.
   sketch drain_plan on xy(floor_t) {
-    drain = repeat(circle(d: 26) - circle(d: 24), at: [[-half_long, 0], [half_long, 0]]) + repeat(circle(d: 3), at: [[-half_long + 5, 5], [half_long - 5, 5]])
+    drain = repeat(circle(d: 26) - circle(d: 24), at: [[-half_long, 0], [half_long, 0]]) + repeat(circle(d: 3), at: [[-half_long - 4.5, 7.5], [half_long - 7.5, -4.5]])
   }
   drain = cut(drain_plan, depth: 0.4)
 

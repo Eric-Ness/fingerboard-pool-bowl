@@ -10,6 +10,7 @@ part "Pool quarter" {
   param corner: length = 100 in 80..110 "Pool corner radius"
   param ledge: length = 54 in 48..60 "Ledge depth, from the lip out"
   param floor_t: length = 4 in 3..6 "Floor thickness"
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
   let side_len = lip + ledge
   let deck_z = 80
   let white_z = 74
@@ -26,6 +27,19 @@ part "Pool quarter" {
   sketch module_plan on xy { outline = rect(side_len, side_len, center: [side_len / 2, side_len / 2], corner: [0, 0, 3, 0]) }
   module = extrude(module_plan, deck_z)
 
+  // Floor tabs on both seams lock this section to the next one, a half pipe side or an outside corner.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  sketch tab_plan on xy {
+    west = move(tab_x(-1, 0), by: [0, 10]) + move(tab_x(-1, 0), by: [0, 50])
+    south = move(tab_y(-1, 0), by: [30, 0]) + move(tab_y(-1, 0), by: [70, 0])
+  }
+  // why: made 1 taller than the floor, then cut with the bowl, so the last one follows the curve.
+  tabs = extrude(tab_plan, floor_t + 1)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
   // The curved corner of the bowl.
   sketch corner_profile on xz(-mid) {
     outline = path([mid, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([mid, deck_z + 5]))
@@ -33,14 +47,21 @@ part "Pool quarter" {
   bowl_corner = cut(corner_profile, axis: y, at: mid)
 
   // The straight walls run square into the neighbors, so all four quarters match.
-  sketch side_profile on xz(5) {
-    outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
+  sketch side_profile on xz(10) {
+    outline = path([-10, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-10, deck_z + 5]))
   }
-  bowl_right = cut(side_profile, depth: mid + 5)
+  bowl_right = cut(side_profile, depth: mid + 10)
   sketch back_profile on yz(mid) {
-    outline = path([-5, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-5, deck_z + 5]))
+    outline = path([-10, floor_t], line([flat, floor_t]), arc([lip, wall_z], center: [flat, wall_z], way: ccw), line([lip, deck_z + 5]), line([-10, deck_z + 5]))
   }
-  bowl_back = cut(back_profile, depth: mid + 5)
+  bowl_back = cut(back_profile, depth: mid + 10)
+
+  // The sockets for the next section's tabs, cut from 1 above the floor where the curve begins.
+  sketch socket_plan on xy(floor_t + 1) {
+    west = move(tab_x(1, tab_gap), by: [0, 30]) + move(tab_x(1, tab_gap), by: [0, 70])
+    south = move(tab_y(1, tab_gap), by: [10, 0]) + move(tab_y(1, tab_gap), by: [50, 0])
+  }
+  sockets = cut(socket_plan, depth: floor_t + 1)
 
   // A hollow under the ledge, open at the bottom, to save filament and time.
   // why: it follows the curve about 12 mm behind it, and its roof leans at 45 degrees up to a 6 mm bridge, so it prints without support.
@@ -83,7 +104,7 @@ part "Pool quarter" {
 
   // The drain, a shallow ring that wheels roll straight over.
   sketch drain_plan on xy(floor_t) {
-    drain = circle(d: 26) - circle(d: 24) + circle(d: 3, center: [5, 5])
+    drain = circle(d: 26) - circle(d: 24) + repeat(circle(d: 3), at: [[-4.5, 7.5]])
   }
   drain = cut(drain_plan, depth: 0.4)
 
@@ -109,6 +130,6 @@ part "Pool quarter" {
 
   frame print_bed = place(module.bottom, at: [side_len / 2, side_len / 2])
   frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  check size.x <= 206
+  check size.x <= 208
   // why: no min_wall check, since the park slot tapers to a thin edge at its mouth, as on the other ramps.
 }

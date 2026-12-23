@@ -1,0 +1,64 @@
+partdown 2
+part "Euro gap launch" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#f4631e"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param tall: length = 28 in 20..34 "Height"
+  param slope: angle = 20 in 15..24 "Slope"
+  param rest: length = 20 in 16..24 "Floor between the drop and the seam"
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  let floor_t = quarter.floor_t
+  let long = 160
+  let deep = 120
+  let half_long = long / 2
+  let half_deep = deep / 2
+
+  // The floor, as thick as the flats.
+  sketch module_plan on xy { outline = rect(long, deep) }
+  module = extrude(module_plan, floor_t)
+
+  // Floor tabs and sockets on all four sides, the same as on the flats.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let across = long / 40
+  let along = deep / 40
+  sketch tab_plan on xy {
+    south = repeat(tab_y(-1, 0), at: row(from: [half_long - 10, -half_deep], to: [30 - half_long, -half_deep], count: across))
+    north = repeat(tab_y(1, 0), at: row(from: [10 - half_long, half_deep], to: [half_long - 30, half_deep], count: across))
+    east = repeat(tab_x(1, 0), at: row(from: [half_long, half_deep - 10], to: [half_long, 30 - half_deep], count: along))
+    west = repeat(tab_x(-1, 0), at: row(from: [-half_long, 10 - half_deep], to: [-half_long, half_deep - 30], count: along))
+  }
+  tabs = extrude(tab_plan, floor_t)
+  sketch socket_plan on xy(floor_t) {
+    south = repeat(tab_y(1, tab_gap), at: row(from: [half_long - 30, -half_deep], to: [10 - half_long, -half_deep], count: across))
+    north = repeat(tab_y(-1, tab_gap), at: row(from: [30 - half_long, half_deep], to: [half_long - 10, half_deep], count: across))
+    east = repeat(tab_x(-1, tab_gap), at: row(from: [half_long, half_deep - 30], to: [half_long, 10 - half_deep], count: along))
+    west = repeat(tab_x(1, tab_gap), at: row(from: [-half_long, 30 - half_deep], to: [-half_long, half_deep - 10], count: along))
+  }
+  sockets = cut(socket_plan, depth: floor_t)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  // The bank: up a gentle slope, over a short flat top, then a straight drop into the gap.
+  // why: at 24 degrees or less, the nose of a 96 mm board clears the floor bend. The sides stop 8 short of the edge, so the floor sockets stay open.
+  let run = (tall - floor_t) / tan(slope)
+  let drop_y = half_deep - rest
+  let foot_y = drop_y - 20 - run
+  sketch bank_side on yz(-half_long + 8) {
+    outline = polygon([[foot_y, floor_t], [foot_y, floor_t - 1], [drop_y, floor_t - 1], [drop_y, tall], [foot_y + run, tall]])
+  }
+  bank = extrude(bank_side, long - 16)
+  // The edges that fingers and boards meet are eased.
+  drop_edges = chamfer(edges(bank.side(outline.edge[2]), vertical) + edges(bank.side(outline.edge[2]), bank.top), 0.8)
+  // A line along the lip shows where to pop.
+  sketch lip_plan on xy(tall) { line = rect(long - 16, 0.8, center: [0, drop_y - 7]) }
+  lip_line = cut(lip_plan, depth: 0.5)
+
+  frame print_bed = place(module.bottom, at: [0, 0])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  check size.y <= 216
+}

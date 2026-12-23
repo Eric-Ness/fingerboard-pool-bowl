@@ -1,0 +1,59 @@
+partdown 2
+part "Rail tile" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#8fd0e6"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  let floor_t = quarter.floor_t
+  let long = 200
+  let deep = 80
+  let half_long = long / 2
+  let half_deep = deep / 2
+  let post_x = 60
+  let shoe_t = 5
+
+  // The floor, as thick as the flats.
+  sketch module_plan on xy { outline = rect(long, deep) }
+  module = extrude(module_plan, floor_t)
+
+  // Floor tabs and sockets on all four sides, the same as on the flats.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let across = long / 40
+  let along = deep / 40
+  sketch tab_plan on xy {
+    south = repeat(tab_y(-1, 0), at: row(from: [half_long - 10, -half_deep], to: [30 - half_long, -half_deep], count: across))
+    north = repeat(tab_y(1, 0), at: row(from: [10 - half_long, half_deep], to: [half_long - 30, half_deep], count: across))
+    east = repeat(tab_x(1, 0), at: row(from: [half_long, half_deep - 10], to: [half_long, 30 - half_deep], count: along))
+    west = repeat(tab_x(-1, 0), at: row(from: [-half_long, 10 - half_deep], to: [-half_long, half_deep - 30], count: along))
+  }
+  tabs = extrude(tab_plan, floor_t)
+  sketch socket_plan on xy(floor_t) {
+    south = repeat(tab_y(1, tab_gap), at: row(from: [half_long - 30, -half_deep], to: [10 - half_long, -half_deep], count: across))
+    north = repeat(tab_y(-1, tab_gap), at: row(from: [30 - half_long, half_deep], to: [half_long - 10, half_deep], count: across))
+    east = repeat(tab_x(-1, tab_gap), at: row(from: [half_long, half_deep - 30], to: [half_long, 10 - half_deep], count: along))
+    west = repeat(tab_x(1, tab_gap), at: row(from: [-half_long, 30 - half_deep], to: [-half_long, half_deep - 10], count: along))
+  }
+  sockets = cut(socket_plan, depth: floor_t)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  // Two rounded shoes hold the rail's feet.
+  sketch shoe_plan on xy(floor_t - 1) { shoes = repeat(slot(from: [-11, 0], to: [11, 0], width: 18), at: [[-post_x, 0], [post_x, 0]]) }
+  shoes = extrude(shoe_plan, shoe_t + 1)
+  shoe_edge = chamfer(edges(shoes.end, shoes.sides), 1.5)
+  color shoes.end "#f7f4ec"
+  // why: 0.2 wider than the rail on each side, and as long as the space between the springy feet's bumps less 0.4, so the feet press outward and grip.
+  sketch pocket_plan on xy(floor_t + shoe_t) { pockets = repeat(rect(24, 8.4), at: [[-post_x, 0], [post_x, 0]]) }
+  pockets = cut(pocket_plan, depth: floor_t + shoe_t - 0.8)
+  pocket_lead = chamfer(edges(pockets.walls, shoes.end), 0.5)
+
+  frame seat = place(origin: [0, 0, 0.8], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(module.bottom, at: [0, 0])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  check size.x <= 216
+}

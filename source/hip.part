@@ -1,0 +1,98 @@
+partdown 2
+part "Outside corner" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#f4631e"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  // why: every riding size comes from the pool quarter, so it meets the half pipe and pool pieces flush.
+  // why: a turn as tight as the ledge is deep makes the floor 200 mm square, the same as a pool section.
+  let turn_r = quarter.ledge
+  let transition = quarter.transition
+  let floor_t = quarter.floor_t
+  let deck_z = quarter.deck_z
+  let white_z = quarter.white_z
+  let band_z = quarter.band_z
+  let band_low = quarter.band_low
+  let band_top = quarter.band_top
+  let wall_z = floor_t + transition
+  let toe = turn_r + transition
+  let rim = turn_r + quarter.lip
+  let wall_top = toe - sqrt(transition * transition - (wall_z - deck_z) * (wall_z - deck_z))
+
+  // A square floor that carries on level into the ramps and flats around it.
+  sketch floor_plan on xy { outline = rect(rim, rim, center: [rim / 2, -rim / 2]) }
+  floor = extrude(floor_plan, floor_t)
+
+  // The pool's wall turned inside out: ledge at the middle, curve falling away to the floor.
+  sketch section on xz {
+    outline = path([0, 0], line([toe, 0]), line([toe, floor_t]), arc([wall_top, deck_z], center: [toe, wall_z], way: cw), line([0, deck_z]))
+  }
+  corner = revolve(section, axis: y, angle: 90 deg)
+
+  // Floor tabs and sockets on the two outer edges, so flats lock on, and on the sides where the ramps join.
+  // why: a tab on the back side would not fit the print bed, so two loose keys fill its sockets instead.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  sketch tab_plan on xy {
+    south = repeat(tab_y(-1, 0), at: row(from: [rim - 10, -rim], to: [30, -rim], count: 5))
+    east = repeat(tab_x(1, 0), at: row(from: [rim, -10], to: [rim, 30 - rim], count: 5))
+    west = move(tab_x(-1, 0), by: [0, 10 - rim]) + move(tab_x(-1, 0), by: [0, 50 - rim])
+  }
+  tabs = extrude(tab_plan, floor_t)
+  // why: cut from 1 above the floor, since the curve has just begun to rise at the last ones.
+  sketch socket_plan on xy(floor_t + 1) {
+    south = repeat(tab_y(1, tab_gap), at: row(from: [rim - 30, -rim], to: [10, -rim], count: 5))
+    east = repeat(tab_x(-1, tab_gap), at: row(from: [rim, -30], to: [rim, 10 - rim], count: 5))
+    west = move(tab_x(1, tab_gap), by: [0, 30 - rim]) + move(tab_x(1, tab_gap), by: [0, 70 - rim])
+    north = repeat(tab_y(-1, tab_gap), at: row(from: [rim - 10, 0], to: [rim - 70, 0], count: 4))
+  }
+  sockets = cut(socket_plan, depth: floor_t + 1)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  // Tile band under the coping, in line with the pool's.
+  let tile = 0.5
+  sketch grout_profile on xz {
+    lines = rect(20, 0.6, center: [turn_r - band_low - tile + 10, band_z + 0.6]) + rect(20, 0.6, center: [turn_r - band_top - tile + 10, white_z - 0.6])
+  }
+  grout = cut(grout_profile, axis: y)
+  sketch joint_plan on xy(white_z - 0.6) {
+    tick = rect(4, 0.6, center: [turn_r - (band_low + band_top) / 2 - tile + 2, 0])
+    fan = turn(spin(tick, count: 10, step: 9 deg), -85.5 deg)
+  }
+  tile_joints = cut(joint_plan, depth: white_z - band_z - 1.2)
+
+  // Same rounded coping as the pool, bent round the outside.
+  let coping_r = 4
+  sketch coping_section on xz { bead = circle(d: 2 * coping_r, center: [turn_r - 2.83, deck_z + 1.2 - coping_r]) }
+  coping = revolve(coping_section, axis: y, angle: 90 deg)
+  color coping.sides "#f7f4ec"
+
+  // One park connector slot in each side, in line with the half pipe's.
+  let slot_r = turn_r + 1
+  sketch slot_plan on xy(31) {
+    side_a = slot(from: [slot_r - 4, -3], to: [slot_r + 4, -3], width: 6) + rect(11.44, 0.6, center: [slot_r, -0.3])
+    side_b = slot(from: [3, -slot_r - 4], to: [3, -slot_r + 4], width: 6) + rect(0.6, 11.44, center: [0.3, -slot_r])
+  }
+  slots = cut(slot_plan, depth: 31)
+
+  // Where the neighbors and their connectors sit.
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame wing_a = place(origin: [rim, 80, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame wing_b = place(origin: [-80, -rim, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame pin_a = place(origin: [slot_r, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame pin_b = place(origin: [0, -slot_r, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame key_a = place(origin: [rim - 30, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame key_b = place(origin: [rim - 70, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame floor_a = place(origin: [rim + 40, 80, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame floor_b = place(origin: [rim + 40, -rim / 2, 0], z: [0, 0, 1], x: [0, 1, 0])
+  frame floor_c = place(origin: [rim / 2, -rim - 40, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame floor_d = place(origin: [-80, -rim - 40, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame floor_e = place(origin: [rim + 40, -rim - 40, 0], z: [0, 0, 1], x: [1, 0, 0])
+  check size.x <= 216
+  check size.y <= 208
+}

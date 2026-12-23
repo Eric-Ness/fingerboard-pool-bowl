@@ -1,0 +1,92 @@
+partdown 2
+part "Wave end" {
+  use curve = part("wave_curve.part")
+  material "PLA"
+  color "#f4631e"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param deck: length = 47 in 20..49 "Flat top before the end"
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  let tile = curve.tile
+  let floor_t = curve.floor_t
+  let tall = curve.tall
+  let half = curve.half
+  let foot = curve.foot
+  let wall_r = curve.wall_r
+  let lip_t = curve.lip_t
+  let groove = curve.groove
+  let line_step = curve.line_step
+  let low_a = curve.low_a
+  let low_z = curve.low_z
+  let deep = 120
+  let top_z = tall
+  let long = deck + foot
+
+  // A floor as wide as the turn's and 120 deep, as thick as the flats.
+  sketch module_plan on xy { outline = rect(deep, tile, center: [deep / 2, 0]) }
+  module = extrude(module_plan, floor_t)
+
+  // The same section as the curves, run straight.
+  sketch section on yz {
+    outline = path([-half - foot, 0], line([half + foot, 0]), line([half + foot, lip_t]), arc([half, tall], center: [half + foot, lip_t + wall_r], way: cw), line([-half, tall]), arc([-half - foot, lip_t], center: [-half - foot, lip_t + wall_r], way: cw))
+  }
+  body = extrude(section, long)
+
+  // The end curves out the same way, so it meets the sides in a crisp hip.
+  sketch end_plan on xz(half + foot + 5) {
+    beyond = path([deck, tall + 5], line([deck, tall]), arc([long, lip_t], center: [long, lip_t + wall_r], way: ccw), line([long + 5, lip_t]), line([long + 5, tall + 5]))
+  }
+  end_wall = cut(end_plan, depth: 2 * (half + foot + 5))
+
+  // The same scribed grid as the curves.
+  sketch rows_plan on yz(-5) {
+    right_rows = repeat(rect(30, 0.6), at: plot(t, from: 1, to: 5, count: 5, at: [half + foot - wall_r * sin(low_a / 2 + t * line_step) - groove + 15, lip_t + wall_r * (1 - cos(low_a / 2 + t * line_step))]))
+    left_rows = repeat(rect(30, 0.6), at: plot(t, from: 1, to: 5, count: 5, at: [-half - foot + wall_r * sin(low_a / 2 + t * line_step) + groove - 15, lip_t + wall_r * (1 - cos(low_a / 2 + t * line_step))]))
+  }
+  rows = cut(rows_plan, from: -(long + 10), depth: long + 10)
+  sketch end_rows_plan on xz(half + foot + 5) {
+    end_rows = repeat(rect(30, 0.6), at: plot(t, from: 1, to: 5, count: 5, at: [long - wall_r * sin(low_a / 2 + t * line_step) - groove + 15, lip_t + wall_r * (1 - cos(low_a / 2 + t * line_step))]))
+  }
+  end_rows = cut(end_rows_plan, depth: 2 * (half + foot + 5))
+  sketch side_line_plan on yz(0) {
+    line_r = path([half + foot - foot - groove, top_z + 2], line([half + foot - foot - groove, tall]), arc([half + foot - wall_r * sin(low_a) - groove, low_z], center: [half + foot - groove, lip_t + wall_r], way: ccw), line([half + foot + 5, low_z]), line([half + foot + 5, top_z + 2]))
+    line_l = path([-half - foot + foot + groove, top_z + 2], line([-half - foot + foot + groove, tall]), arc([-half - foot + wall_r * sin(low_a) + groove, low_z], center: [-half - foot + groove, lip_t + wall_r], way: cw), line([-half - foot - 5, low_z]), line([-half - foot - 5, top_z + 2]))
+  }
+  side_line = cut(side_line_plan, depth: 0.6, both: true)
+  side_lines = repeat(side_line, count: 7, by: [12, 0, 0])
+  sketch end_line_plan on xz(72) {
+    line_e = path([long - foot - groove, tall + 2], line([long - foot - groove, tall]), arc([long - wall_r * sin(low_a) - groove, low_z], center: [long - groove, lip_t + wall_r], way: ccw), line([long + 5, low_z]), line([long + 5, tall + 2]))
+  }
+  end_line = cut(end_line_plan, depth: 0.6, both: true)
+  end_lines = repeat(end_line, count: 13, by: [0, 12, 0])
+
+  // Two park connector slots, 30 apart like the pool's.
+  let pocket = formula(x, y, s, is: slot(from: [x + 3 * s, y - 4], to: [x + 3 * s, y + 4], width: 6) + rect(0.6, 11.44, center: [x + 0.3 * s, y]))
+  sketch slot_plan on xy(31) { slots = pocket(0, -15, 1) + pocket(0, 15, 1) }
+  slots = cut(slot_plan, depth: 31)
+
+  // Floor tabs and sockets, so flats lock on.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, the same as on every flat.
+  // Where the wave runs on, the connectors join it instead.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  sketch tab_plan on xy {
+    east = repeat(tab_x(1, 0), at: row(from: [120, 90], to: [120, -70], count: 5))
+    north = repeat(tab_y(1, 0), at: row(from: [10, 100], to: [90, 100], count: 3))
+    south = repeat(tab_y(-1, 0), at: row(from: [110, -100], to: [30, -100], count: 3))
+  }
+  tabs = extrude(tab_plan, floor_t)
+  // why: cut from 1 above the floor, since the curve has just begun to rise there.
+  sketch socket_plan on xy(floor_t + 1) {
+    east = repeat(tab_x(-1, tab_gap), at: row(from: [120, 70], to: [120, -90], count: 5))
+    north = repeat(tab_y(-1, tab_gap), at: row(from: [30, 100], to: [110, 100], count: 3))
+    south = repeat(tab_y(1, tab_gap), at: row(from: [90, -100], to: [10, -100], count: 3))
+  }
+  sockets = cut(socket_plan, depth: floor_t + 1)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(module.bottom, at: [deep / 2, 0])
+}

@@ -1,0 +1,36 @@
+partdown 2
+part "Edge corner" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#2f7fa3"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  let floor_t = quarter.floor_t
+  let level = 10
+  let wide = 28
+  let lip_t = 0.8
+  // why: it stays level past the floor tabs, then runs down to the table at about 10 degrees.
+  // An L that wraps an outside corner of the floor, which is at the origin.
+  sketch module_plan on xy { outline = polygon([[-40, 0], [0, 0], [0, -40], [wide, -40], [wide, wide], [-40, wide]], corner: [0, 0, 0, 0, 8, 0]) }
+  module = extrude(module_plan, floor_t)
+  sketch slope_y on yz(-45) { outline = polygon([[level, floor_t], [wide, lip_t], [wide + 5, lip_t], [wide + 5, floor_t + 5], [level, floor_t + 5]]) }
+  down_y = cut(slope_y, from: -80, depth: 80)
+  sketch slope_x on xz(-30) { outline = polygon([[level, floor_t], [wide, lip_t], [wide + 5, lip_t], [wide + 5, floor_t + 5], [level, floor_t + 5]]) }
+  down_x = cut(slope_x, from: -80, depth: 80)
+
+  // Floor tabs and sockets along both inner edges, the same as on the flats.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  sketch tab_plan on xy { a = move(tab_y(-1, 0), by: [-10, 0])
+    b = move(tab_x(-1, 0), by: [0, -30]) }
+  tabs = extrude(tab_plan, floor_t)
+  sketch socket_plan on xy(floor_t) { a = move(tab_y(1, tab_gap), by: [-30, 0])
+    b = move(tab_x(1, tab_gap), by: [0, -10]) }
+  sockets = cut(socket_plan, depth: floor_t)
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  frame print_bed = place(module.bottom, at: [0, 0])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

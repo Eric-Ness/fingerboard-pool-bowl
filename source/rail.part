@@ -1,0 +1,27 @@
+partdown 2
+part "Rail" {
+  use rail_tile = part("rail_tile.part")
+  material "PLA"
+  color "#6b7078"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  param rise: length = 32 in 26..40 "Height above the floor"
+  param long: length = 176 in 150..190 "Length"
+  // why: it prints lying on its side, so the layers run along the bar and the feet can flex without splitting.
+  let t = 8
+  let post_x = rail_tile.post_x
+  let top = rise + rail_tile.floor_t - 0.8
+  // why: each foot is two 3 mm prongs, 0.2 proud of the pocket at each end near the bottom, so they bend in and grip on any printer.
+  let foot = formula(x, is: polygon([[x - 11, 0], [x - 12.2, 1.2], [x - 12.2, 4], [x - 11.8, 6], [x - 11.8, 16], [x - 6, 22], [x - 6, top - 4], [x + 6, top - 4], [x + 6, 22], [x + 11.8, 16], [x + 11.8, 6], [x + 12.2, 4], [x + 12.2, 1.2], [x + 11, 0], [x + 9, 0], [x + 9, 13], [x + 5, 16], [x - 5, 16], [x - 9, 13], [x - 9, 0]]))
+  sketch rail_side on xy {
+    bar = slot(from: [t / 2 - long / 2, top - t / 2], to: [long / 2 - t / 2, top - t / 2], width: t)
+    outline = bar + foot(-post_x) + foot(post_x)
+  }
+  rail = extrude(rail_side, t)
+  // Bevels turn the square bar into a rounder one.
+  bevel = chamfer(edges(rail.start, rail.side(bar.left)) + edges(rail.start, rail.side(bar.right)) + edges(rail.end, rail.side(bar.left)) + edges(rail.end, rail.side(bar.right)), 1.8)
+
+  frame print_bed = place(rail.start, at: [0, 0])
+  frame seat = place(origin: [0, 0, t / 2], z: [0, 1, 0], x: [1, 0, 0])
+}

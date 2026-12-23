@@ -1,0 +1,94 @@
+partdown 2
+part "Spine ramp" {
+  use quarter = part("quarter.part")
+  material "PLA"
+  color "#8fd0e6"
+  made by print(walls: 2, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  param long: length = 160 in 160..160 "Length along the coping"
+  param half_top: length = 7 in 6.9..12 "Center to lip"
+  // why: 14 makes the spine 200 mm across, five 40 mm steps, so floors beside it stay in line.
+  param lead: length = 14 in 9.6..14 "Flat floor before the curve"
+  param tab_gap: length = 0.25 in 0.15..0.4 "Gap around the floor tabs"
+  // why: every riding size comes from the pool quarter, so it rides like the other walls.
+  let transition = quarter.transition
+  let floor_t = quarter.floor_t
+  let deck_z = quarter.deck_z
+  let white_z = quarter.white_z
+  let band_z = quarter.band_z
+  let band_low = quarter.band_low
+  let band_top = quarter.band_top
+  let flat = half_top + transition
+  let half_wide = flat + lead
+  let wall_z = floor_t + transition
+  let half_long = long / 2
+
+  // One solid block, with a curve scooped from each side.
+  sketch module_plan on xy { outline = rect(long, 2 * half_wide) }
+  module = extrude(module_plan, deck_z)
+  sketch ride_right_profile on yz(-half_long - 5) {
+    outline = path([half_wide + 5, floor_t], line([flat, floor_t]), arc([half_top, wall_z], center: [flat, wall_z], way: cw), line([half_top, deck_z + 5]), line([half_wide + 5, deck_z + 5]))
+  }
+  ride_right = cut(ride_right_profile, from: -(long + 10), depth: long + 10)
+  sketch ride_left_profile on yz(-half_long - 5) {
+    outline = path([-half_wide - 5, floor_t], line([-flat, floor_t]), arc([-half_top, wall_z], center: [-flat, wall_z], way: ccw), line([-half_top, deck_z + 5]), line([-half_wide - 5, deck_z + 5]))
+  }
+  ride_left = cut(ride_left_profile, from: -(long + 10), depth: long + 10)
+
+  // Floor tabs and sockets on both riding sides, and at the ends to lock on a second spine.
+  // why: looking out over any edge, each 40 mm holds a tab and then a socket, so every floor edge in the set fits every other.
+  let tab_y = formula(way, g, is: polygon([[-4.5 - g, -1 * way], [-4.5 - g, 0], [-6.5 - g, (7 + g) * way], [6.5 + g, (7 + g) * way], [4.5 + g, 0], [4.5 + g, -1 * way]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let tab_x = formula(way, g, is: polygon([[-1 * way, -4.5 - g], [0, -4.5 - g], [(7 + g) * way, -6.5 - g], [(7 + g) * way, 6.5 + g], [0, 4.5 + g], [-1 * way, 4.5 + g]], corner: [0, 0, 1.5, 1.5, 0, 0]))
+  let cells = long / 40
+  sketch tab_plan on xy {
+    south = repeat(tab_y(-1, 0), at: row(from: [half_long - 10, -half_wide], to: [30 - half_long, -half_wide], count: cells))
+    north = repeat(tab_y(1, 0), at: row(from: [10 - half_long, half_wide], to: [half_long - 30, half_wide], count: cells))
+    ends = move(tab_x(1, 0), by: [half_long, half_wide - 10]) + move(tab_x(-1, 0), by: [-half_long, 10 - half_wide])
+  }
+  tabs = extrude(tab_plan, floor_t)
+  sketch socket_plan on xy(floor_t + 1) {
+    south = repeat(tab_y(1, tab_gap), at: row(from: [half_long - 30, -half_wide], to: [10 - half_long, -half_wide], count: cells))
+    north = repeat(tab_y(-1, tab_gap), at: row(from: [30 - half_long, half_wide], to: [half_long - 10, half_wide], count: cells))
+    ends = move(tab_x(-1, tab_gap), by: [half_long, 10 - half_wide]) + move(tab_x(1, tab_gap), by: [-half_long, half_wide - 10])
+  }
+  sockets = cut(socket_plan, depth: floor_t + 1)
+  // why: the first layer spreads on the bed, so the edges there lead in.
+  tab_lead = chamfer(edges(tabs.start, tabs.sides), 0.5)
+
+  // The same tile band under both copings.
+  let tile = 0.5
+  let low_y = half_top - band_low - tile
+  let top_y = half_top - band_top - tile
+  sketch grout_profile on yz(-half_long - 5) {
+    right_lines = rect(20, 0.6, center: [low_y + 10, band_z + 0.6]) + rect(20, 0.6, center: [top_y + 10, white_z - 0.6])
+    left_lines = rect(20, 0.6, center: [-low_y - 10, band_z + 0.6]) + rect(20, 0.6, center: [-top_y - 10, white_z - 0.6])
+  }
+  grout = cut(grout_profile, from: -(long + 10), depth: long + 10)
+  let tick_y = (low_y + top_y) / 2 + 2
+  sketch joint_plan on xy(white_z - 0.6) {
+    right_ticks = repeat(rect(0.6, 4, center: [0, tick_y]), at: row(from: [-half_long + long / 34, 0], to: [half_long - long / 34, 0], count: 17))
+    left_ticks = repeat(rect(0.6, 4, center: [0, -tick_y]), at: row(from: [-half_long + long / 34, 0], to: [half_long - long / 34, 0], count: 17))
+  }
+  tile_joints = cut(joint_plan, depth: white_z - band_z - 1.2)
+
+  // Two copings side by side, the shape that makes it a spine.
+  let coping_r = 4
+  let bead = half_top - 2.83
+  let bead_z = deck_z + 1.2 - coping_r
+  coping_right = tube(along: [[-half_long, bead, bead_z], [half_long, bead, bead_z]], d: 2 * coping_r)
+  coping_left = tube(along: [[-half_long, -bead, bead_z], [half_long, -bead, bead_z]], d: 2 * coping_r)
+  color coping_right.sides "#f7f4ec"
+  color coping_left.sides "#f7f4ec"
+  color module.top "#f7f4ec"
+
+  // A park connector slot in each end, to join two spines into a wider one.
+  let pocket = formula(x, y, s, is: slot(from: [x + 3 * s, y - 4], to: [x + 3 * s, y + 4], width: 6) + rect(0.6, 11.44, center: [x + 0.3 * s, y]))
+  sketch slot_plan on xy(31) { ends = pocket(-half_long, 0, 1) + pocket(half_long, 0, -1) }
+  slots = cut(slot_plan, depth: 31)
+
+  frame print_bed = place(module.bottom, at: [0, 0])
+  frame center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // why: with a 1.5 mm brim, the 220 mm bed takes 216.
+  check size.y <= 216
+}
